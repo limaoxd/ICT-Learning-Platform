@@ -1706,6 +1706,136 @@ body {
   padding: 0 4px;
 }
 
+.preview-page-note {
+  margin: 0;
+  padding: 10px 22px 0;
+  font-size: 0.85rem;
+}
+
+.preview-pagination {
+  padding: 4px 22px 18px;
+}
+
+/* Floating Question Preview Popover (flat block, no gradient) */
+.hover-popover {
+  position: fixed;
+  z-index: 90;
+  pointer-events: none;
+  width: min(360px, calc(100vw - 24px));
+  max-height: 75vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 2px solid var(--navy);
+  border-top: 5px solid var(--blue);
+  border-radius: var(--radius);
+  box-shadow: 4px 4px 0 rgba(11, 60, 109, 0.14);
+}
+
+.hover-popover.popover-domain-01 {
+  border-top-color: var(--blue);
+}
+
+.hover-popover.popover-domain-02 {
+  border-top-color: var(--green);
+}
+
+.hover-popover.popover-domain-03 {
+  border-top-color: var(--amber);
+}
+
+.hover-popover.popover-domain-04 {
+  border-top-color: var(--teal);
+}
+
+.popover-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--surface-muted);
+  border-bottom: 1px solid var(--border);
+}
+
+.popover-close-btn {
+  border: 1px solid var(--border-strong);
+  background: #ffffff;
+  color: var(--navy);
+  width: 24px;
+  height: 24px;
+  border-radius: 3px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.popover-close-btn:hover {
+  background: var(--navy);
+  color: #ffffff;
+  border-color: var(--navy);
+}
+
+.popover-body {
+  padding: 12px 14px;
+}
+
+.popover-stem {
+  margin: 0 0 6px;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--navy);
+  line-height: 1.45;
+}
+
+.popover-stem-alt {
+  margin: 0 0 10px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  padding: 6px 8px;
+  background: var(--surface-muted);
+  border-left: 3px solid var(--border-strong);
+  border-radius: 2px;
+}
+
+.popover-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.popover-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 9px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.popover-option-letter {
+  width: 21px;
+  height: 21px;
+  border-radius: 3px;
+  background: var(--navy);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.75rem;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.popover-option-text {
+  flex: 1;
+  min-width: 0;
+}
+
 .assignment-publish-row {
   display: flex;
   flex-wrap: wrap;

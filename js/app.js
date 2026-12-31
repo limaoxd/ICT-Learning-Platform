@@ -52,7 +52,8 @@ const state = {
     randomCount: 10,
     shuffle: true
   },
-  previewLimit: 50,
+  previewPage: 1,
+  previewPageSize: 20,
   previewOpen: true,
   currentView: "setup", // setup | practice | exam | result
   sessionQuestions: [],
@@ -91,7 +92,10 @@ function cacheElements() {
     "btn-start-practice",
     "btn-start-exam",
     "btn-toggle-preview",
+    "preview-page-note",
     "preview-list",
+    "preview-pagination",
+    "question-hover-popover",
     "view-setup",
     "view-practice",
     "view-exam",
@@ -278,6 +282,7 @@ function arraysEqualAsSet(a, b) {
 }
 
 function showView(viewName) {
+  hideQuestionPopover();
   state.currentView = viewName;
   for (const name of ["setup", "practice", "exam", "result", "account", "class"]) {
     els[`view-${name}`].classList.toggle("active", name === viewName);
@@ -354,26 +359,149 @@ function renderMetaBadges(question) {
   const typeText =
     question.type === "multiple" ? t(lang, "multipleChoice") : t(lang, "singleChoice");
 
-  const extraBadges = [];
-  if (question.bilingualReady) {
-    extraBadges.push(`<span class="badge badge-bilingual">${escapeHtml(t(lang, "badgeBilingual"))}</span>`);
-  } else if (lang === "en") {
-    extraBadges.push(`<span class="badge badge-warn">${escapeHtml(t(lang, "badgeEnPending"))}</span>`);
-  }
-  if (question.hasDiagram) {
-    extraBadges.push(`<span class="badge badge-warn">${escapeHtml(t(lang, "badgeDiagram"))}</span>`);
-  }
-
   return `
     <span class="badge ${levelClass}">${escapeHtml(levelText)}</span>
     <span class="badge badge-domain badge-domain-${escapeHtml(question.domain)}">${escapeHtml(domainText)}</span>
     <span class="badge badge-type">${escapeHtml(typeText)}</span>
     <span class="badge badge-type">${escapeHtml(question.id)}</span>
-    ${extraBadges.join("")}
   `;
 }
 
+function renderPaginationBar(container, page, totalPages, onPageChange) {
+  if (!container) return;
+  if (totalPages <= 1) {
+    container.innerHTML = "";
+    return;
+  }
+
+  const items = [];
+  const pushPage = (p) => {
+    if (!items.includes(p) && p >= 1 && p <= totalPages) items.push(p);
+  };
+
+  pushPage(1);
+  for (let p = page - 2; p <= page + 2; p++) {
+    pushPage(p);
+  }
+  pushPage(totalPages);
+  items.sort((a, b) => a - b);
+
+  const buttons = [];
+  buttons.push(
+    `<button type="button" class="page-btn" data-page="${page - 1}" ${page === 1 ? "disabled" : ""}>‹</button>`
+  );
+
+  for (let i = 0; i < items.length; i++) {
+    const p = items[i];
+    if (i > 0 && p - items[i - 1] > 1) {
+      buttons.push(`<span class="page-ellipsis">…</span>`);
+    }
+    buttons.push(
+      `<button type="button" class="page-btn${p === page ? " active" : ""}" data-page="${p}">${p}</button>`
+    );
+  }
+
+  buttons.push(
+    `<button type="button" class="page-btn" data-page="${page + 1}" ${page === totalPages ? "disabled" : ""}>›</button>`
+  );
+
+  container.innerHTML = buttons.join("");
+  container.querySelectorAll(".page-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = Number(btn.dataset.page);
+      if (next >= 1 && next <= totalPages && next !== page) {
+        onPageChange(next);
+      }
+    });
+  });
+}
+
+let hoverPreviewTimer = null;
+let activePopoverQid = null;
+
+function cancelHoverPreviewTimer() {
+  if (hoverPreviewTimer) {
+    clearTimeout(hoverPreviewTimer);
+    hoverPreviewTimer = null;
+  }
+}
+
+function hideQuestionPopover() {
+  cancelHoverPreviewTimer();
+  activePopoverQid = null;
+  if (els["question-hover-popover"]) {
+    els["question-hover-popover"].classList.add("hidden");
+  }
+}
+
+function showQuestionPopover(questionId, anchorEl) {
+  const q = state.questionById.get(questionId);
+  const popover = els["question-hover-popover"];
+  if (!q || !popover || !anchorEl) return;
+
+  const lang = state.lang;
+  activePopoverQid = questionId;
+
+  const optionsHtml = q.options
+    .map(
+      (opt) => `
+        <div class="popover-option">
+          <span class="popover-option-letter">${escapeHtml(opt.id)}</span>
+          <span class="popover-option-text">${escapeHtml(getLocalizedText(opt, lang))}</span>
+        </div>
+      `
+    )
+    .join("");
+
+  popover.className = `hover-popover popover-domain-${escapeHtml(q.domain)}`;
+  popover.innerHTML = `
+    <div class="popover-header">
+      <div class="preview-item-top" style="margin:0;">${renderMetaBadges(q)}</div>
+    </div>
+    <div class="popover-body">
+      <p class="popover-stem">${escapeHtml(getLocalizedText(q.stem, lang))}</p>
+      <div class="popover-options">${optionsHtml}</div>
+    </div>
+  `;
+
+  // Pin popover cleanly to the right edge of the viewport, aligned vertically with the row
+  popover.style.visibility = "hidden";
+  popover.classList.remove("hidden");
+  const popRect = popover.getBoundingClientRect();
+  const rowRect = anchorEl.getBoundingClientRect();
+  const margin = 12;
+  const vh = window.innerHeight;
+
+  let top = rowRect.top;
+  if (top + popRect.height + margin > vh) {
+    top = Math.max(margin, vh - popRect.height - margin);
+  }
+  if (top < margin) top = margin;
+
+  popover.style.left = "auto";
+  popover.style.right = `${margin}px`;
+  popover.style.top = `${Math.round(top)}px`;
+  popover.style.visibility = "visible";
+}
+
+function bindHoverPreviews(container) {
+  if (!container) return;
+  container.querySelectorAll("[data-preview-qid]").forEach((row) => {
+    row.addEventListener("mouseenter", () => {
+      const qid = row.dataset.previewQid;
+      cancelHoverPreviewTimer();
+      hoverPreviewTimer = setTimeout(() => {
+        showQuestionPopover(qid, row);
+      }, 500);
+    });
+    row.addEventListener("mouseleave", () => {
+      hideQuestionPopover();
+    });
+  });
+}
+
 function renderSetup() {
+  hideQuestionPopover();
   const matched = getFilteredQuestions();
   els["matched-count"].textContent = String(matched.length);
   els["random-count-input"].max = String(Math.max(1, matched.length));
@@ -384,23 +512,45 @@ function renderSetup() {
 
   if (!state.previewOpen) {
     els["preview-list"].classList.add("hidden");
+    els["preview-page-note"].classList.add("hidden");
+    els["preview-pagination"].classList.add("hidden");
     return;
   }
 
   els["preview-list"].classList.remove("hidden");
+  els["preview-page-note"].classList.remove("hidden");
+  els["preview-pagination"].classList.remove("hidden");
+
   if (!hasMatches) {
+    els["preview-page-note"].textContent = "";
     els["preview-list"].innerHTML = `<p class="muted">${escapeHtml(t(state.lang, "noMatchedQuestions"))}</p>`;
+    els["preview-pagination"].innerHTML = "";
     return;
   }
 
-  const visible = matched.slice(0, state.previewLimit);
-  const remaining = matched.length - visible.length;
+  const pageSize = state.previewPageSize || 20;
+  const totalPages = Math.max(1, Math.ceil(matched.length / pageSize));
+  if (state.previewPage > totalPages) state.previewPage = totalPages;
+  if (state.previewPage < 1) state.previewPage = 1;
 
-  const itemsHtml = visible
+  const page = state.previewPage;
+  const startIdx = (page - 1) * pageSize;
+  const endIdx = Math.min(startIdx + pageSize, matched.length);
+  const visible = matched.slice(startIdx, endIdx);
+
+  els["preview-page-note"].textContent = `${t(state.lang, "pickerLimitNote", {
+    start: startIdx + 1,
+    end: endIdx,
+    total: matched.length,
+    page,
+    totalPages
+  })} · ${t(state.lang, "hoverPreviewHint")}`;
+
+  els["preview-list"].innerHTML = visible
     .map((q) => {
       const stem = getLocalizedText(q.stem, state.lang);
       return `
-        <div class="preview-item preview-domain-${escapeHtml(q.domain)}">
+        <div class="preview-item preview-domain-${escapeHtml(q.domain)}" data-preview-qid="${escapeHtml(q.id)}">
           <div class="preview-item-top">${renderMetaBadges(q)}</div>
           <p class="preview-stem">${escapeHtml(stem)}</p>
         </div>
@@ -408,18 +558,12 @@ function renderSetup() {
     })
     .join("");
 
-  const moreBtnHtml = remaining > 0
-    ? `<button type="button" class="btn btn-outline" id="btn-preview-more">${escapeHtml(t(state.lang, "showMorePreview", { remaining }))}</button>`
-    : "";
-
-  els["preview-list"].innerHTML = itemsHtml + moreBtnHtml;
-  const moreBtn = document.getElementById("btn-preview-more");
-  if (moreBtn) {
-    moreBtn.addEventListener("click", () => {
-      state.previewLimit += 50;
-      renderSetup();
-    });
-  }
+  bindHoverPreviews(els["preview-list"]);
+  renderPaginationBar(els["preview-pagination"], page, totalPages, (next) => {
+    state.previewPage = next;
+    renderSetup();
+    els["preview-list"].scrollTop = 0;
+  });
 }
 
 function getPracticeRecord(qId) {
@@ -902,20 +1046,20 @@ function renderAssignmentPicker() {
     return;
   }
 
-  els["picker-limit-note"].textContent = t(lang, "pickerLimitNote", {
+  els["picker-limit-note"].textContent = `${t(lang, "pickerLimitNote", {
     start: startIdx + 1,
     end: endIdx,
     total: matches.length,
     page,
     totalPages
-  });
+  })} · ${t(lang, "hoverPreviewHint")}`;
 
   const selectedSet = new Set(selectedIds);
   els["picker-results-list"].innerHTML = visible
     .map((q) => {
       const checked = selectedSet.has(q.id);
       return `
-        <label class="picker-row preview-domain-${escapeHtml(q.domain)}${checked ? " is-picked" : ""}">
+        <label class="picker-row preview-domain-${escapeHtml(q.domain)}${checked ? " is-picked" : ""}" data-preview-qid="${escapeHtml(q.id)}">
           <input type="checkbox" data-pick-qid="${escapeHtml(q.id)}" ${checked ? "checked" : ""} />
           <div class="picker-row-body">
             <div class="preview-item-top">${renderMetaBadges(q)}</div>
@@ -926,6 +1070,7 @@ function renderAssignmentPicker() {
     })
     .join("");
 
+  bindHoverPreviews(els["picker-results-list"]);
   els["picker-results-list"].querySelectorAll("[data-pick-qid]").forEach((chk) => {
     chk.addEventListener("change", () => {
       const qid = chk.dataset.pickQid;
@@ -942,57 +1087,11 @@ function renderAssignmentPicker() {
     });
   });
 
-  renderPickerPagination(page, totalPages);
-}
-
-function renderPickerPagination(page, totalPages) {
-  const container = els["picker-pagination"];
-  if (totalPages <= 1) {
-    container.innerHTML = "";
-    return;
-  }
-
-  const items = [];
-  const pushPage = (p) => {
-    if (!items.includes(p) && p >= 1 && p <= totalPages) items.push(p);
-  };
-
-  pushPage(1);
-  for (let p = page - 2; p <= page + 2; p++) {
-    pushPage(p);
-  }
-  pushPage(totalPages);
-  items.sort((a, b) => a - b);
-
-  const buttons = [];
-  buttons.push(
-    `<button type="button" class="page-btn" data-page="${page - 1}" ${page === 1 ? "disabled" : ""}>‹</button>`
-  );
-
-  for (let i = 0; i < items.length; i++) {
-    const p = items[i];
-    if (i > 0 && p - items[i - 1] > 1) {
-      buttons.push(`<span class="page-ellipsis">…</span>`);
-    }
-    buttons.push(
-      `<button type="button" class="page-btn${p === page ? " active" : ""}" data-page="${p}">${p}</button>`
-    );
-  }
-
-  buttons.push(
-    `<button type="button" class="page-btn" data-page="${page + 1}" ${page === totalPages ? "disabled" : ""}>›</button>`
-  );
-
-  container.innerHTML = buttons.join("");
-  container.querySelectorAll(".page-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const next = Number(btn.dataset.page);
-      if (next >= 1 && next <= totalPages && next !== state.classroom.pickerPage) {
-        state.classroom.pickerPage = next;
-        renderAssignmentPicker();
-        els["picker-results-list"].scrollTop = 0;
-      }
-    });
+  renderPaginationBar(els["picker-pagination"], page, totalPages, (next) => {
+    hideQuestionPopover();
+    state.classroom.pickerPage = next;
+    renderAssignmentPicker();
+    els["picker-results-list"].scrollTop = 0;
   });
 }
 
@@ -1600,13 +1699,13 @@ function bindEvents() {
 
   els["search-input"].addEventListener("input", (e) => {
     state.filters.search = e.target.value;
-    state.previewLimit = 50;
+    state.previewPage = 1;
     renderSetup();
   });
 
   els["bilingual-only-chk"].addEventListener("change", (e) => {
     state.filters.bilingualOnly = e.target.checked;
-    state.previewLimit = 50;
+    state.previewPage = 1;
     renderSetup();
   });
 
@@ -1615,7 +1714,7 @@ function bindEvents() {
     state.filters.level = "ALL";
     state.filters.domains = new Set(["ALL"]);
     state.filters.bilingualOnly = false;
-    state.previewLimit = 50;
+    state.previewPage = 1;
     els["search-input"].value = "";
     els["bilingual-only-chk"].checked = false;
     els["level-chips"].querySelectorAll(".chip").forEach((c) => {
@@ -1631,7 +1730,7 @@ function bindEvents() {
     const chip = e.target.closest(".chip");
     if (!chip) return;
     state.filters.level = chip.dataset.level;
-    state.previewLimit = 50;
+    state.previewPage = 1;
     els["level-chips"].querySelectorAll(".chip").forEach((c) => {
       c.classList.toggle("active", c === chip);
     });
@@ -1657,7 +1756,7 @@ function bindEvents() {
       }
     }
 
-    state.previewLimit = 50;
+    state.previewPage = 1;
     els["domain-chips"].querySelectorAll(".chip").forEach((c) => {
       c.classList.toggle("active", state.filters.domains.has(c.dataset.domain));
     });
@@ -1754,6 +1853,18 @@ function bindEvents() {
   els["btn-result-toggle-review"].addEventListener("click", () => {
     state.exam.showReview = !state.exam.showReview;
     renderResult();
+  });
+
+  // Close hover preview popover immediately on outside click or Escape
+  document.addEventListener("click", (e) => {
+    const popover = els["question-hover-popover"];
+    if (!popover || popover.classList.contains("hidden")) return;
+    if (!popover.contains(e.target)) {
+      hideQuestionPopover();
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") hideQuestionPopover();
   });
 }
 

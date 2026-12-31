@@ -139,7 +139,9 @@
           <h3 data-i18n="previewTitle">符合條件的題庫預覽</h3>
           <button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-preview" data-i18n="togglePreviewHide">收合列表</button>
         </div>
+        <p class="muted preview-page-note" id="preview-page-note"></p>
         <div id="preview-list" class="preview-list"></div>
+        <div class="picker-pagination preview-pagination" id="preview-pagination" aria-label="Preview Pagination"></div>
       </div>
     </section>
 
@@ -508,6 +510,9 @@
       </div>
     </section>
   </main>
+
+  <!-- Floating Question Preview Popover (Hover 1s) -->
+  <div id="question-hover-popover" class="hover-popover hidden" role="dialog" aria-label="Question preview"></div>
 
   <script type="module" src="./js/app.js"></script>
 </body>

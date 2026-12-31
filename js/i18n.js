@@ -171,7 +171,10 @@ export const UI_TEXT = {
     moveDownBtn: "下移",
     removeBtn: "移除",
     pickerLimitNote: "第 {start}–{end} 題（共 {total} 題，第 {page} / {totalPages} 頁）",
-    pickerEmpty: "沒有符合條件的題目。"
+    pickerEmpty: "沒有符合條件的題目。",
+    hoverPreviewHint: "滑鼠停留 0.5 秒可預覽選項",
+    popoverTitle: "題目預覽",
+    popoverClose: "關閉預覽"
   },
   en: {
     appTitle: "ICT Skill Question Bank",
@@ -345,7 +348,10 @@ export const UI_TEXT = {
     moveDownBtn: "↓",
     removeBtn: "Remove",
     pickerLimitNote: "Showing {start}–{end} of {total} matched questions (Page {page} / {totalPages})",
-    pickerEmpty: "No matching questions found."
+    pickerEmpty: "No matching questions found.",
+    hoverPreviewHint: "Hover 0.5s to preview options",
+    popoverTitle: "Question Preview",
+    popoverClose: "Close preview"
   }
 };
 

@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ICT 技能題庫練習與測驗平台 | ICT Skill Practice Lab</title>
+  <link rel="icon" type="image/png" href="./pic/icon.png" />
+  <link rel="apple-touch-icon" href="./pic/icon.png" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand" id="brand-home" role="button" tabindex="0">
+        <div class="brand-icon-wrap">
+          <img src="./pic/icon.png" alt="ICT CARE Logo" class="brand-icon" />
+        </div>
+        <div>
+          <h1 class="brand-title" data-i18n="appTitle">ICT 技能檢定題庫</h1>
+          <p class="brand-subtitle" data-i18n="appSubtitle">勞動部 11800 電腦軟體應用 丙／乙級公開題庫練習系統</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-class-tab" id="btn-open-class" data-i18n="classTabBtn">Class</button>
+        <button type="button" class="btn btn-account-top" id="btn-open-account">
+          <span id="account-top-label" data-i18n="accountBtnGuest">Login / Register</span>
+        </button>
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-btn active" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="zh">中文</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- View 1: Search, Filter & Quiz Setup -->
+    <section id="view-setup" class="view active">
+      <div class="card setup-card">
+        <div class="card-header">
+          <div>
+            <h2 data-i18n="setupTitle">題庫搜尋與出題設定</h2>
+            <p class="muted" data-i18n="setupDesc">先篩選級別與領域並搜尋題庫，再設定隨機題數進行練習或測驗。</p>
+          </div>
+          <div class="match-pill">
+            <span data-i18n="matchedLabel">符合條件</span>:
+            <strong id="matched-count">0</strong>
+            <span data-i18n="questionUnit">題</span>
+          </div>
+        </div>
+
+        <div class="filter-grid">
+          <div class="form-group full-width">
+            <label for="search-input" data-i18n="searchLabel">關鍵字搜尋（支援中英文題幹、選項與專有名詞）</label>
+            <div class="search-row">
+              <input
+                type="search"
+                id="search-input"
+                class="input"
+                placeholder="例如：ROM、TCP、樞紐分析表、PivotTable、SQL Injection..."
+              />
+              <button type="button" class="btn btn-outline" id="btn-reset-filters" data-i18n="resetFilters">重設條件</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label data-i18n="levelFilterLabel">級別篩選</label>
+            <div class="chip-group" id="level-chips">
+              <button type="button" class="chip active" data-level="ALL" data-i18n="levelAll">全部級別</button>
+              <button type="button" class="chip" data-level="C" data-i18n="levelC">丙級 (Level C)</button>
+              <button type="button" class="chip" data-level="B" data-i18n="levelB">乙級 (Level B)</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label data-i18n="domainFilterLabel">領域（工作項目）篩選 — 可複選</label>
+            <div class="chip-group" id="domain-chips">
+              <button type="button" class="chip active" data-domain="ALL" data-i18n="domainAll">全部領域</button>
+              <button type="button" class="chip" data-domain="01" data-i18n="domain01">01 電腦概論</button>
+              <button type="button" class="chip" data-domain="02" data-i18n="domain02">02 應用軟體使用</button>
+              <button type="button" class="chip" data-domain="03" data-i18n="domain03">03 系統軟體使用</button>
+              <button type="button" class="chip" data-domain="04" data-i18n="domain04">04 資訊安全</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="bilingual-only-chk" />
+              <span data-i18n="bilingualOnlyLabel">僅顯示完整雙語與逐選項詳解題（精選題組）</span>
+            </label>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="launch-panel">
+          <div class="count-controls">
+            <label data-i18n="countLabel">出題數量設定</label>
+            <div class="count-row">
+              <label class="radio-pill">
+                <input type="radio" name="count-mode" value="all" checked />
+                <span data-i18n="countAll">全部出題</span>
+              </label>
+              <label class="radio-pill">
+                <input type="radio" name="count-mode" value="random" />
+                <span data-i18n="countRandom">隨機抽取</span>
+              </label>
+              <input
+                type="number"
+                id="random-count-input"
+                class="input input-sm"
+                min="1"
+                value="10"
+                disabled
+              />
+              <span class="muted" data-i18n="questionUnit">題</span>
+            </div>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="shuffle-questions-chk" checked />
+              <span data-i18n="shuffleLabel">打亂題目順序</span>
+            </label>
+          </div>
+
+          <div class="mode-actions">
+            <button type="button" class="btn btn-primary btn-lg" id="btn-start-practice">
+              <span data-i18n="startPractice">開始練習（即時解說）</span>
+            </button>
+            <button type="button" class="btn btn-accent btn-lg" id="btn-start-exam">
+              <span data-i18n="startExam">開始測驗（交卷算分）</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filtered Question Bank Preview -->
+      <div class="card preview-card">
+        <div class="preview-header">
+          <h3 data-i18n="previewTitle">符合條件的題庫預覽</h3>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-preview" data-i18n="togglePreviewHide">收合列表</button>
+        </div>
+        <div id="preview-list" class="preview-list"></div>
+      </div>
+    </section>
+
+    <!-- View 2: Practice Mode -->
+    <section id="view-practice" class="view">
+      <div class="session-bar">
+        <button type="button" class="btn btn-outline btn-sm" id="btn-practice-back" data-i18n="backToSetup">返回題庫篩選</button>
+        <div class="session-progress">
+          <span class="mode-badge mode-practice" data-i18n="practiceBadge">練習模式</span>
+          <span id="practice-progress-text">1 / 10</span>
+        </div>
+      </div>
+
+      <div class="progress-track">
+        <div class="progress-fill" id="practice-progress-fill"></div>
+      </div>
+
+      <article class="card question-card">
+        <div class="question-meta">
+          <div class="meta-badges" id="practice-meta-badges"></div>
+          <div class="meta-actions">
+            <button type="button" class="btn btn-fav btn-sm" id="btn-practice-fav" data-i18n="favoriteAdd">☆ Favorite</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-practice-compare" data-i18n="compareLang">中英對照</button>
+          </div>
+        </div>
+
+        <h2 class="question-stem" id="practice-stem"></h2>
+        <p class="question-stem-alt hidden" id="practice-stem-alt"></p>
+
+        <div class="options-list" id="practice-options"></div>
+
+        <div class="practice-submit-row hidden" id="practice-multi-submit-row">
+          <button type="button" class="btn btn-primary" id="btn-practice-check" data-i18n="checkAnswer">確認送出答案</button>
+        </div>
+
+        <!-- Interactive Explanation Panel -->
+        <div class="explanation-box hidden" id="practice-explanation-box">
+          <div class="explanation-status" id="practice-status-banner"></div>
+          <p class="explanation-hint" data-i18n="clickOptionHint">提示：點擊上方任意選項（A / B / C / D），即可切換查看該選項的專屬解說。</p>
+          <div class="option-exp-detail" id="practice-option-exp"></div>
+          <div class="summary-exp-detail" id="practice-summary-exp"></div>
+        </div>
+
+        <div class="question-nav">
+          <button type="button" class="btn btn-outline" id="btn-practice-prev" data-i18n="prevQuestion">上一題</button>
+          <button type="button" class="btn btn-primary" id="btn-practice-next" data-i18n="nextQuestion">下一題</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- View 3: Exam Mode (No answers shown until completion) -->
+    <section id="view-exam" class="view">
+      <div class="session-bar">
+        <button type="button" class="btn btn-outline btn-sm" id="btn-exam-abort" data-i18n="abortExam">結束並返回</button>
+        <div class="session-progress">
+          <span class="mode-badge mode-exam" data-i18n="examBadge">測驗模式</span>
+          <span id="exam-progress-text">1 / 10</span>
+        </div>
+      </div>
+
+      <div class="progress-track">
+        <div class="progress-fill exam-fill" id="exam-progress-fill"></div>
+      </div>
+
+      <div class="exam-nav-dots" id="exam-nav-dots"></div>
+
+      <article class="card question-card">
+        <div class="question-meta">
+          <div class="meta-badges" id="exam-meta-badges"></div>
+          <div class="meta-actions">
+            <button type="button" class="btn btn-fav btn-sm" id="btn-exam-fav" data-i18n="favoriteAdd">☆ Favorite</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-exam-compare" data-i18n="compareLang">中英對照</button>
+          </div>
+        </div>
+
+        <h2 class="question-stem" id="exam-stem"></h2>
+        <p class="question-stem-alt hidden" id="exam-stem-alt"></p>
+
+        <div class="options-list" id="exam-options"></div>
+
+        <div class="question-nav">
+          <button type="button" class="btn btn-outline" id="btn-exam-prev" data-i18n="prevQuestion">上一題</button>
+          <button type="button" class="btn btn-accent" id="btn-exam-next" data-i18n="nextQuestion">下一題</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- View 4: Exam Result -->
+    <section id="view-result" class="view">
+      <div class="card result-card">
+        <span class="mode-badge mode-exam" data-i18n="examCompletedBadge">測驗完成</span>
+        <h2 class="result-headline" id="result-headline">答對 0 / 0 題</h2>
+        <p class="result-rate" id="result-rate"></p>
+
+        <div class="result-actions">
+          <button type="button" class="btn btn-accent" id="btn-result-retake" data-i18n="retakeExam">重新測驗</button>
+          <button type="button" class="btn btn-outline" id="btn-result-back" data-i18n="backToSetup">返回題庫篩選</button>
+          <button type="button" class="btn btn-ghost" id="btn-result-toggle-review" data-i18n="toggleReviewShow">檢視作答對錯明細</button>
+        </div>
+
+        <div class="result-review-list hidden" id="result-review-list"></div>
+      </div>
+    </section>
+
+    <!-- View 5: Account & Review Center -->
+    <section id="view-account" class="view">
+      <div class="session-bar">
+        <button type="button" class="btn btn-outline btn-sm" id="btn-account-back" data-i18n="backToSetup">Back to Search & Filters</button>
+        <div class="session-progress">
+          <span class="mode-badge mode-account" id="account-role-badge"></span>
+          <span id="account-header-name"></span>
+        </div>
+      </div>
+
+      <!-- Auth Panel (shown when logged out) -->
+      <div class="card auth-card" id="account-auth-panel">
+        <div class="card-header">
+          <div>
+            <h2 data-i18n="accountTitle">Account & Review Center</h2>
+            <p class="muted" data-i18n="accountSubtitle">Local salted SHA-256 storage, structured for future Firebase sync</p>
+          </div>
+        </div>
+
+        <div class="flat-tabs" role="tablist">
+          <button type="button" class="flat-tab active" data-auth-tab="login" data-i18n="authTabLogin">Login</button>
+          <button type="button" class="flat-tab" data-auth-tab="register" data-i18n="authTabRegister">Register</button>
+        </div>
+
+        <div class="auth-body">
+          <div class="auth-error hidden" id="auth-error"></div>
+
+          <form id="form-login" class="auth-form">
+            <div class="form-group">
+              <label for="login-username" data-i18n="usernameLabel">Account Name (Username)</label>
+              <input type="text" id="login-username" class="input" required autocomplete="username" />
+            </div>
+            <div class="form-group">
+              <label for="login-password" data-i18n="passwordLabel">Password</label>
+              <input type="password" id="login-password" class="input" required autocomplete="current-password" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg" data-i18n="loginSubmit">Sign In</button>
+          </form>
+
+          <form id="form-register" class="auth-form hidden">
+            <div class="form-group">
+              <label for="reg-username" data-i18n="usernameLabel">Account Name (Username)</label>
+              <input type="text" id="reg-username" class="input" required autocomplete="username" />
+            </div>
+            <div class="form-group">
+              <label for="reg-displayname" data-i18n="displayNameLabel">Full Name</label>
+              <input type="text" id="reg-displayname" class="input" required autocomplete="name" />
+            </div>
+            <div class="form-group">
+              <label for="reg-password" data-i18n="passwordLabel">Password</label>
+              <input type="password" id="reg-password" class="input" minlength="4" required autocomplete="new-password" />
+            </div>
+            <button type="submit" class="btn btn-accent btn-lg" data-i18n="registerSubmit">Create Account</button>
+          </form>
+
+          <p class="auth-security-note" data-i18n="authSecurityNote">
+            Passwords are never stored as plaintext. A random salt + SHA-256 hash is saved in JSON. isTeacher defaults to false and can only be updated from the backend.
+          </p>
+        </div>
+      </div>
+
+      <!-- Logged-in Account Dashboard -->
+      <div class="card account-card hidden" id="account-dashboard-panel">
+        <div class="card-header">
+          <div>
+            <h2 id="dashboard-greeting"></h2>
+            <p class="muted" id="dashboard-subtitle"></p>
+          </div>
+          <div class="dashboard-header-actions">
+            <button type="button" class="btn btn-outline btn-sm" id="btn-logout" data-i18n="logoutBtn">Log Out</button>
+          </div>
+        </div>
+
+        <div class="flat-tabs" role="tablist">
+          <button type="button" class="flat-tab active" data-account-tab="history">
+            <span data-i18n="tabHistory">History</span>
+            <span class="tab-count" id="tab-count-history">0</span>
+          </button>
+          <button type="button" class="flat-tab" data-account-tab="favorites">
+            <span data-i18n="tabFavorites">Favorites</span>
+            <span class="tab-count" id="tab-count-favorites">0</span>
+          </button>
+          <button type="button" class="flat-tab" data-account-tab="profile" data-i18n="tabProfile">Profile</button>
+        </div>
+
+        <!-- Tab: History -->
+        <div class="account-tab-pane" id="pane-history">
+          <div class="pane-toolbar">
+            <div class="chip-group" id="history-filter-chips">
+              <button type="button" class="chip active" data-hfilter="all" data-i18n="historyFilterAll">All</button>
+              <button type="button" class="chip" data-hfilter="wrong" data-i18n="historyFilterWrong">Wrong Only</button>
+              <button type="button" class="chip" data-hfilter="correct" data-i18n="historyFilterCorrect">Correct Only</button>
+            </div>
+            <div class="toolbar-actions">
+              <span class="muted" id="history-count-summary"></span>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-review-history" data-i18n="historyReviewBtn">Review List (Practice)</button>
+              <button type="button" class="btn btn-danger-outline btn-sm" id="btn-clear-history" data-i18n="historyClearBtn">Clear History</button>
+            </div>
+          </div>
+          <div class="account-list" id="history-list"></div>
+        </div>
+
+        <!-- Tab: Favorites -->
+        <div class="account-tab-pane hidden" id="pane-favorites">
+          <div class="pane-toolbar">
+            <span class="muted" id="favorites-count-summary"></span>
+            <div class="toolbar-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-review-fav-practice" data-i18n="favoritesReviewPractice">Review Favorites (Practice)</button>
+              <button type="button" class="btn btn-accent btn-sm" id="btn-review-fav-exam" data-i18n="favoritesReviewExam">Favorites Exam</button>
+            </div>
+          </div>
+          <div class="account-list" id="favorites-list"></div>
+        </div>
+
+        <!-- Tab: Profile -->
+        <div class="account-tab-pane hidden" id="pane-profile">
+          <div class="profile-grid" id="profile-info-grid"></div>
+          <div class="profile-actions">
+            <button type="button" class="btn btn-navy btn-sm" id="btn-export-json" data-i18n="exportJsonBtn">Export Firebase-Ready JSON</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-profile-logout" data-i18n="logoutBtn">Log Out</button>
+          </div>
+          <p class="auth-security-note" data-i18n="teacherNote">
+            The isTeacher flag is controlled from the backend/admin console and cannot be modified here.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- View 6: Class & Assignments -->
+    <section id="view-class" class="view">
+      <!-- Logged-out guard -->
+      <div class="card class-guard-card hidden" id="class-need-login">
+        <div class="card-header">
+          <div>
+            <h2 data-i18n="classNeedLoginTitle">Please Log In First</h2>
+            <p class="muted" data-i18n="classNeedLoginDesc">After logging in, teachers can create classes and assign homework, and students can enter a 6-digit PIN to join and practice.</p>
+          </div>
+        </div>
+        <div class="auth-body">
+          <button type="button" class="btn btn-primary btn-lg" id="btn-class-goto-login" data-i18n="goToLoginBtn">Go to Login / Register</button>
+        </div>
+      </div>
+
+      <!-- Class List Panel -->
+      <div id="class-list-panel" class="hidden">
+        <!-- Teacher: Create Class -->
+        <div class="card class-action-card teacher-accent hidden" id="class-create-card">
+          <div class="card-header">
+            <h2 data-i18n="createClassTitle">Create a New Class (Teacher)</h2>
+          </div>
+          <form id="form-create-class" class="class-inline-form">
+            <div class="form-group flex-1">
+              <label for="new-class-name" data-i18n="classNameLabel">Class Name</label>
+              <input type="text" id="new-class-name" class="input" required />
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg" data-i18n="createClassBtn">Create Class & Generate PIN</button>
+          </form>
+        </div>
+
+        <!-- Student: Join Class by PIN -->
+        <div class="card class-action-card student-accent hidden" id="class-join-card">
+          <div class="card-header">
+            <h2 data-i18n="joinClassTitle">Join a Class with PIN</h2>
+          </div>
+          <form id="form-join-class" class="class-inline-form">
+            <div class="form-group flex-1">
+              <label for="join-class-pin" data-i18n="joinPinLabel">6-Digit Class PIN</label>
+              <input type="text" id="join-class-pin" class="input pin-input" maxlength="6" inputmode="numeric" pattern="\d{6}" required />
+            </div>
+            <button type="submit" class="btn btn-accent btn-lg" data-i18n="joinClassBtn">Join Class</button>
+          </form>
+        </div>
+
+        <div class="class-feedback hidden" id="class-feedback"></div>
+
+        <!-- My Classes List -->
+        <div class="card class-list-card">
+          <div class="card-header">
+            <h2 data-i18n="myClassesTitle">My Classes</h2>
+          </div>
+          <div class="class-cards-grid" id="classes-grid"></div>
+        </div>
+      </div>
+
+      <!-- Class Detail Panel -->
+      <div id="class-detail-panel" class="hidden">
+        <div class="session-bar">
+          <button type="button" class="btn btn-outline btn-sm" id="btn-class-detail-back" data-i18n="backToClassList">Back to Classes</button>
+          <div class="session-progress">
+            <span class="mode-badge mode-account" id="class-detail-role-badge"></span>
+            <span id="class-detail-stats" class="muted"></span>
+          </div>
+        </div>
+
+        <div class="card class-detail-header-card">
+          <div class="class-detail-hero">
+            <div>
+              <h2 id="class-detail-name"></h2>
+              <p class="muted" id="class-detail-teacher"></p>
+            </div>
+            <div class="pin-box">
+              <span class="pin-box-label" data-i18n="classPinLabel">PIN</span>
+              <span class="pin-box-value" id="class-detail-pin">000000</span>
+              <button type="button" class="btn btn-sm btn-outline" id="btn-copy-pin" data-i18n="copyPinBtn">Copy PIN</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Teacher Assignment Builder -->
+        <div class="card assignment-builder-card hidden" id="assignment-builder-card">
+          <div class="card-header">
+            <h2 data-i18n="assignmentBuilderTitle">Assign New Homework (Fixed Sequence · Practice Only)</h2>
+          </div>
+          <div class="assignment-builder-body">
+            <div class="form-group">
+              <label for="assignment-title-input" data-i18n="assignmentTitleLabel">Assignment Title</label>
+              <input type="text" id="assignment-title-input" class="input" />
+            </div>
+
+            <div class="selected-sequence-box">
+              <div class="selected-sequence-header">
+                <strong data-i18n="selectedSequenceLabel">Selected Question Sequence (fixed order)</strong>
+                <span class="badge badge-domain-01" id="picker-selected-count">0</span>
+              </div>
+              <div id="picker-selected-list" class="selected-sequence-list"></div>
+            </div>
+
+            <div class="picker-filters">
+              <input type="search" id="picker-search-input" class="input" />
+              <div class="chip-group" id="picker-level-chips">
+                <button type="button" class="chip active" data-plevel="ALL" data-i18n="levelAll">All Levels</button>
+                <button type="button" class="chip" data-plevel="C" data-i18n="levelC">Level C</button>
+                <button type="button" class="chip" data-plevel="B" data-i18n="levelB">Level B</button>
+              </div>
+              <div class="chip-group" id="picker-domain-chips">
+                <button type="button" class="chip active" data-pdomain="ALL" data-i18n="domainAll">All Domains</button>
+                <button type="button" class="chip" data-pdomain="01" data-i18n="domain01">01</button>
+                <button type="button" class="chip" data-pdomain="02" data-i18n="domain02">02</button>
+                <button type="button" class="chip" data-pdomain="03" data-i18n="domain03">03</button>
+                <button type="button" class="chip" data-pdomain="04" data-i18n="domain04">04</button>
+              </div>
+            </div>
+
+            <p class="muted" id="picker-limit-note" style="margin:0;"></p>
+            <div class="picker-list" id="picker-results-list"></div>
+            <div class="picker-pagination" id="picker-pagination" aria-label="Pagination"></div>
+
+            <div class="assignment-publish-row">
+              <div class="class-feedback hidden" id="assignment-feedback"></div>
+              <button type="button" class="btn btn-accent btn-lg" id="btn-save-assignment" data-i18n="saveAssignmentBtn">Publish Assignment</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Assignments List (Teacher & Student) -->
+        <div class="card assignments-list-card">
+          <div class="card-header">
+            <h2 data-i18n="assignmentsListTitle">Assignments</h2>
+          </div>
+          <div class="account-list" id="class-assignments-list" style="padding:18px 22px;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

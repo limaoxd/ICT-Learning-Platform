@@ -26,6 +26,17 @@
  *   }
  * }
  */
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  query,
+  setDoc,
+  updateDoc,
+  where
+} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+import { db } from "./firebaseConfig.js";
 
 const CLASSES_STORAGE_KEY = "ict_learning_classes_v1";
 
@@ -60,8 +71,48 @@ function writeStore(store) {
   localStorage.setItem(CLASSES_STORAGE_KEY, JSON.stringify(store));
 }
 
+function syncClassUpdate(classId, partial) {
+  updateDoc(doc(db, "classes", classId), partial).catch((err) => {
+    console.warn("Firestore class update failed:", err);
+  });
+}
+
 function sortByCreatedDesc(list) {
   return [...list].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+}
+
+/**
+ * Pull classes for the logged-in user from Firestore into localStorage cache.
+ */
+export async function syncClassesForUser(user) {
+  if (!user) return [];
+  const store = readStore();
+
+  try {
+    const queries = [
+      query(collection(db, "classes"), where("memberUids", "array-contains", user.uid))
+    ];
+    if (user.isTeacher) {
+      queries.push(
+        query(collection(db, "classes"), where("teacherUid", "==", user.uid))
+      );
+    }
+
+    const snaps = await Promise.all(queries.map((q) => getDocs(q)));
+    for (const snap of snaps) {
+      snap.forEach((docSnap) => {
+        const data = docSnap.data();
+        if (data?.classId) {
+          store[data.classId] = data;
+        }
+      });
+    }
+    writeStore(store);
+  } catch (err) {
+    console.warn("Firestore classes sync failed, using local cache:", err);
+  }
+
+  return getClassesForUser(user);
 }
 
 export function getClassById(classId) {
@@ -113,6 +164,9 @@ export function createClass({ name, teacherUser }) {
 
   store[classId] = record;
   writeStore(store);
+  setDoc(doc(db, "classes", classId), record).catch((err) => {
+    console.warn("Firestore class create failed:", err);
+  });
   return { ok: true, classData: record };
 }
 
@@ -124,10 +178,13 @@ export function deleteClass({ classId, teacherUid }) {
   }
   delete store[classId];
   writeStore(store);
+  deleteDoc(doc(db, "classes", classId)).catch((err) => {
+    console.warn("Firestore class delete failed:", err);
+  });
   return { ok: true };
 }
 
-export function joinClassByPin({ pin, user }) {
+export async function joinClassByPin({ pin, user }) {
   if (!user) {
     return { ok: false, errorCode: "NOT_LOGGED_IN" };
   }
@@ -137,25 +194,46 @@ export function joinClassByPin({ pin, user }) {
   }
 
   const store = readStore();
-  const cls = Object.values(store).find((c) => c.pin === cleanPin);
+  let cls = null;
+
+  // Query Firestore first so students on other devices can join by PIN
+  try {
+    const q = query(collection(db, "classes"), where("pin", "==", cleanPin));
+    const snap = await getDocs(q);
+    if (!snap.empty) {
+      cls = snap.docs[0].data();
+    }
+  } catch (err) {
+    console.warn("Firestore PIN lookup failed, using local cache:", err);
+  }
+
+  if (!cls) {
+    cls = Object.values(store).find((c) => c.pin === cleanPin) || null;
+  }
   if (!cls) {
     return { ok: false, errorCode: "PIN_NOT_FOUND" };
   }
 
   if (cls.teacherUid === user.uid) {
+    store[cls.classId] = cls;
+    writeStore(store);
     return { ok: true, classData: cls, alreadyMember: true };
   }
 
   const members = Array.isArray(cls.memberUids) ? [...cls.memberUids] : [];
   if (members.includes(user.uid)) {
+    store[cls.classId] = cls;
+    writeStore(store);
     return { ok: true, classData: cls, alreadyMember: true };
   }
 
+  const now = new Date().toISOString();
   members.push(user.uid);
   cls.memberUids = members;
-  cls.updatedAt = new Date().toISOString();
+  cls.updatedAt = now;
   store[cls.classId] = cls;
   writeStore(store);
+  syncClassUpdate(cls.classId, { memberUids: members, updatedAt: now });
   return { ok: true, classData: cls, alreadyMember: false };
 }
 
@@ -164,10 +242,12 @@ export function leaveClass({ classId, userUid }) {
   const cls = store[classId];
   if (!cls) return { ok: false, errorCode: "NOT_FOUND" };
 
+  const now = new Date().toISOString();
   cls.memberUids = (cls.memberUids || []).filter((uid) => uid !== userUid);
-  cls.updatedAt = new Date().toISOString();
+  cls.updatedAt = now;
   store[classId] = cls;
   writeStore(store);
+  syncClassUpdate(classId, { memberUids: cls.memberUids, updatedAt: now });
   return { ok: true };
 }
 
@@ -200,6 +280,7 @@ export function addAssignment({ classId, teacherUid, title, questionIds }) {
   cls.updatedAt = now;
   store[classId] = cls;
   writeStore(store);
+  syncClassUpdate(classId, { assignments: cls.assignments, updatedAt: now });
   return { ok: true, classData: cls, assignment };
 }
 
@@ -210,9 +291,11 @@ export function deleteAssignment({ classId, teacherUid, assignmentId }) {
     return { ok: false, errorCode: "FORBIDDEN" };
   }
 
+  const now = new Date().toISOString();
   cls.assignments = (cls.assignments || []).filter((a) => a.assignmentId !== assignmentId);
-  cls.updatedAt = new Date().toISOString();
+  cls.updatedAt = now;
   store[classId] = cls;
   writeStore(store);
+  syncClassUpdate(classId, { assignments: cls.assignments, updatedAt: now });
   return { ok: true, classData: cls };
 }

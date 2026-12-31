@@ -11,6 +11,17 @@
  * - `isTeacher` is always initialized to `false` on registration and is never writable
  *   from the client UI (intended to be promoted from backend / Firebase console).
  */
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  setDoc,
+  updateDoc,
+  where
+} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+import { db } from "./firebaseConfig.js";
 
 const STORAGE_KEY = "ict_learning_users_v1";
 const SESSION_KEY = "ict_learning_session_uid_v1";
@@ -207,9 +218,24 @@ export async function registerUser({ username, displayName, password }) {
   }
 
   const store = readStore();
-  const exists = Object.values(store).some(
+  let exists = Object.values(store).some(
     (u) => normalizeUsername(u.username) === usernameKey
   );
+
+  // Check Firestore for duplicate username as well
+  try {
+    const q = query(
+      collection(db, "users"),
+      where("usernameLower", "==", usernameKey)
+    );
+    const snap = await getDocs(q);
+    if (!snap.empty) {
+      exists = true;
+    }
+  } catch (err) {
+    console.warn("Firestore username check failed, using local check:", err);
+  }
+
   if (exists) {
     return { ok: false, errorCode: "USERNAME_EXISTS" };
   }
@@ -223,6 +249,7 @@ export async function registerUser({ username, displayName, password }) {
   const userRecord = {
     uid,
     username: cleanUsername,
+    usernameLower: usernameKey,
     displayName: cleanDisplayName,
     passwordHash,
     passwordSalt,
@@ -234,6 +261,12 @@ export async function registerUser({ username, displayName, password }) {
     favorites: []
   };
 
+  try {
+    await setDoc(doc(db, "users", userRecord.uid), userRecord);
+  } catch (err) {
+    console.error("Failed to create user in Firestore:", err);
+  }
+
   store[uid] = userRecord;
   writeStore(store);
   localStorage.setItem(SESSION_KEY, uid);
@@ -243,6 +276,7 @@ export async function registerUser({ username, displayName, password }) {
 
 /**
  * Login by hashing the provided password with the user's stored salt and comparing hashes.
+ * Queries Firestore first and falls back to localStorage cache if offline.
  * Returns { ok: true, user } or { ok: false, errorCode }.
  */
 export async function loginUser({ username, password }) {
@@ -254,9 +288,27 @@ export async function loginUser({ username, password }) {
   }
 
   const store = readStore();
-  const user = Object.values(store).find(
-    (u) => normalizeUsername(u.username) === usernameKey
-  );
+  let user = null;
+
+  try {
+    const q = query(
+      collection(db, "users"),
+      where("usernameLower", "==", usernameKey)
+    );
+    const snap = await getDocs(q);
+    if (!snap.empty) {
+      user = snap.docs[0].data();
+    }
+  } catch (err) {
+    console.warn("Firestore login lookup failed, falling back to local cache:", err);
+  }
+
+  if (!user) {
+    user = Object.values(store).find(
+      (u) => normalizeUsername(u.username) === usernameKey
+    ) || null;
+  }
+
   if (!user) {
     return { ok: false, errorCode: "INVALID_CREDENTIALS" };
   }
@@ -266,8 +318,40 @@ export async function loginUser({ username, password }) {
     return { ok: false, errorCode: "INVALID_CREDENTIALS" };
   }
 
+  // Sync latest cloud user data into local cache
+  store[user.uid] = user;
+  writeStore(store);
   localStorage.setItem(SESSION_KEY, user.uid);
   return { ok: true, user: sanitizePublicUser(user) };
+}
+
+/**
+ * Refresh the currently logged-in user from Firestore (picks up isTeacher promotions,
+ * history, and favorites synced from other devices).
+ */
+export async function refreshCurrentUser() {
+  const uid = localStorage.getItem(SESSION_KEY);
+  if (!uid) return null;
+
+  try {
+    const snap = await getDoc(doc(db, "users", uid));
+    if (snap.exists()) {
+      const cloudUser = snap.data();
+      const store = readStore();
+      store[uid] = cloudUser;
+      writeStore(store);
+      return sanitizePublicUser(cloudUser);
+    }
+  } catch (err) {
+    console.warn("Firestore user refresh failed, using local cache:", err);
+  }
+  return getCurrentUser();
+}
+
+function syncUserFields(uid, partial) {
+  updateDoc(doc(db, "users", uid), partial).catch((err) => {
+    console.warn("Firestore user update failed:", err);
+  });
 }
 
 export function logoutUser() {
@@ -316,6 +400,7 @@ export function recordAttempt({ questionId, isCorrect, selectedOptionIds, mode }
   user.updatedAt = now;
   store[uid] = user;
   writeStore(store);
+  syncUserFields(uid, { history, updatedAt: now });
 
   return sanitizePublicUser(user);
 }
@@ -328,10 +413,12 @@ export function removeHistoryItem(questionId) {
   const user = store[uid];
   if (!user) return null;
 
+  const now = new Date().toISOString();
   user.history = (user.history || []).filter((item) => item.questionId !== questionId);
-  user.updatedAt = new Date().toISOString();
+  user.updatedAt = now;
   store[uid] = user;
   writeStore(store);
+  syncUserFields(uid, { history: user.history, updatedAt: now });
 
   return sanitizePublicUser(user);
 }
@@ -344,10 +431,12 @@ export function clearHistory() {
   const user = store[uid];
   if (!user) return null;
 
+  const now = new Date().toISOString();
   user.history = [];
-  user.updatedAt = new Date().toISOString();
+  user.updatedAt = now;
   store[uid] = user;
   writeStore(store);
+  syncUserFields(uid, { history: [], updatedAt: now });
 
   return sanitizePublicUser(user);
 }
@@ -368,10 +457,12 @@ export function toggleFavorite(questionId) {
     favorites.unshift(questionId);
   }
 
+  const now = new Date().toISOString();
   user.favorites = favorites;
-  user.updatedAt = new Date().toISOString();
+  user.updatedAt = now;
   store[uid] = user;
   writeStore(store);
+  syncUserFields(uid, { favorites, updatedAt: now });
 
   return sanitizePublicUser(user);
 }

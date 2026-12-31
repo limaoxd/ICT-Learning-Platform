@@ -7,6 +7,7 @@ import {
   loginUser,
   logoutUser,
   recordAttempt,
+  refreshCurrentUser,
   registerUser,
   removeHistoryItem,
   toggleFavorite
@@ -19,7 +20,8 @@ import {
   getClassById,
   getClassesForUser,
   joinClassByPin,
-  leaveClass
+  leaveClass,
+  syncClassesForUser
 } from "./services/classService.js";
 
 const state = {
@@ -1377,6 +1379,11 @@ function bindEvents() {
     showClassFeedback(els["class-feedback"], "");
     showView("class");
     renderClass();
+    if (state.user) {
+      syncClassesForUser(state.user).then(() => {
+        if (state.currentView === "class") renderClass();
+      });
+    }
   });
 
   els["btn-class-goto-login"].addEventListener("click", () => {
@@ -1406,9 +1413,9 @@ function bindEvents() {
     renderClass();
   });
 
-  els["form-join-class"].addEventListener("submit", (e) => {
+  els["form-join-class"].addEventListener("submit", async (e) => {
     e.preventDefault();
-    const res = joinClassByPin({
+    const res = await joinClassByPin({
       pin: els["join-class-pin"].value,
       user: state.user
     });
@@ -1764,6 +1771,19 @@ async function init() {
     state.allQuestions = await qRes.json();
     state.questionById = new Map(state.allQuestions.map((q) => [q.id, q]));
     renderSetup();
+
+    if (state.user) {
+      refreshCurrentUser().then((freshUser) => {
+        if (!freshUser) return;
+        state.user = freshUser;
+        updateTopbarAccount();
+        if (state.currentView === "account") renderAccount();
+        if (state.currentView === "class") renderClass();
+        syncClassesForUser(freshUser).then(() => {
+          if (state.currentView === "class") renderClass();
+        });
+      });
+    }
   } catch (err) {
     console.error(err);
     els["preview-list"].innerHTML = `<p style="color:var(--danger);font-weight:600;">${escapeHtml(t(state.lang, "loadError"))}</p>`;

@@ -6,7 +6,6 @@ This project is built around the **Ministry of Labor's Skill Certification Exami
 
 1. **Real-Time Chinese-English Language Switching (`中文` / `EN`)**:
    - Instantly switches the interface text, domain categories, questions, answer choices, and all explanations without affecting the current practice or examination progress.
-   - Includes a built-in **Bilingual ICT Terminology Glossary** (accessible via the "Terminology Glossary" button in the upper-right corner), with a one-click **Chinese-English Comparison** view available on question cards.
 
 2. **Question Bank Search and Filtering**:
    - Keyword searches cover both Chinese and English question descriptions and answer choices.
@@ -44,7 +43,6 @@ python3 scripts/parse_mol_questions.py /tmp/mol_c.txt --level C --domain 01 --ou
 
 1. **中英即時切換模式 (`中文` / `EN`)**：
    - 即時切換介面文字、領域分類、題目、選項與所有解析，不影響目前練習／測驗作答進度。
-   - 內建「ICT 領域專有名詞雙語對照表」（右上角「專有名詞表」按鈕），並於作答卡片支援一鍵「中英對照」檢視。
 2. **題庫搜尋與範圍篩選出題**：
    - 關鍵字搜尋同時比對中英文題幹與選項。
    - 支援依「級別（丙級 Level C / 乙級 Level B）」與「領域（01 電腦概論、02 應用軟體使用、03 系統軟體應用、04 資訊安全與網路）」多選篩選，並可預覽符合條件的題目。

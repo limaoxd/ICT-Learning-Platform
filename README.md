@@ -58,7 +58,7 @@ python3 scripts/parse_mol_questions.py /tmp/mol_c.txt --level C --domain 01 --ou
 
 目前 `data/questions.json` 已包含雙語翻譯好的電腦軟體應用的丙級和乙級題庫。若需要將勞動部技能檢定中心官方公告的完整 PDF（可自 [技能檢定中心測試參考資料](https://techbank.wdasec.gov.tw/owInform/TestReferData.aspx) 下載 `11800` 丙／乙級學科題庫）轉成 JSON 擴充：
 
-若要自行新增題庫內榮可以使用底下功能 ⬇️
+若要自行新增題庫內容可以使用底下功能 ⬇️
 ```bash
 swift scripts/extract_pdf_text.swift path/to/11800_C.pdf > /tmp/mol_c.txt
 python3 scripts/parse_mol_questions.py /tmp/mol_c.txt --level C --domain 01 --out data/imported_c.json
